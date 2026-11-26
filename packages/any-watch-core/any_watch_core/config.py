@@ -17,6 +17,8 @@ class Config:
     # Optional overrides for the update manifest / wheel index.
     update_url: str = ""
     wheel_index: str = ""
+    # Hide NSFW / adult-tagged search results (bool).
+    filter_nsfw: bool = True
 
 
 def _get_config_dir() -> Path:

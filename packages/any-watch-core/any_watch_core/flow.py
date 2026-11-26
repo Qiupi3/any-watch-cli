@@ -9,7 +9,13 @@ import asyncio
 import sys
 from typing import Optional
 
-from any_watch_core.base import BaseProvider, EpisodeItem, MediaItem, StreamInfo
+from any_watch_core.base import (
+    BaseProvider,
+    EpisodeItem,
+    MediaItem,
+    StreamInfo,
+    is_nsfw_item,
+)
 from any_watch_core.config import get_config
 from any_watch_core.player import play_stream
 from any_watch_core.ui import (
@@ -81,6 +87,14 @@ def interactive_flow(
         # ----- 1. Search -----
         print(f"\n[~] Searching '{query}' via {provider.name}...")
         items: list[MediaItem] = _run(provider.search(query))
+
+        # ----- 1b. NSFW filter -----
+        if cfg.filter_nsfw:
+            before = len(items)
+            items = [it for it in items if not is_nsfw_item(it)]
+            removed = before - len(items)
+            if removed:
+                print(f"[i] Filtered {removed} adult/NSFW result(s).")
 
         if not items:
             print(f"[!] No results found for '{query}'")

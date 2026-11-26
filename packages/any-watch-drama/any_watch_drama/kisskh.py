@@ -189,6 +189,7 @@ class KissKHProvider(BaseProvider):
                     year = match.group(0) if match else ""
 
                 country = _text(_ci_get(entry, "country", "countryName"))
+                tags = [country] if country else []
                 results.append(
                     MediaItem(
                         id=drama_id,
@@ -197,6 +198,7 @@ class KissKHProvider(BaseProvider):
                         media_type=MediaType.DRAMA,
                         year=year or None,
                         category=self.category,
+                        tags=tags,
                         extra={
                             "drama_id": drama_id,
                             "country": country,

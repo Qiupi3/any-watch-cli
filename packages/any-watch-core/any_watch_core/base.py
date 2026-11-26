@@ -31,14 +31,18 @@ class MediaItem:
     media_type: MediaType  # movie, series, anime, drama
     year: str | None = None
     category: str = "General"  # e.g. "Movie/Series", "Anime", "Drama"
+    tags: list[str] = field(default_factory=list)  # genre / tags from the site
+    nsfw: bool = False  # whether the item is flagged as adult / NSFW
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
     def display_tag(self) -> str:
-        """Formatted tag for pooler selection, e.g. [FlixHQ | TV] Queen of Tears (2024)"""
+        """Formatted tag for pooler selection, e.g. [FlixHQ | TV] Queen of Tears (2024) [Action, Drama]"""
         tag = f"[{self.provider} | {self.media_type.value.upper()}]"
         yr = f" ({self.year})" if self.year else ""
-        return f"{tag} {self.title}{yr}"
+        tg = f" [{', '.join(self.tags)}]" if self.tags else ""
+        nsfw_marker = " [NSFW]" if self.nsfw else ""
+        return f"{tag} {self.title}{yr}{tg}{nsfw_marker}"
 
 
 @dataclass
@@ -110,3 +114,44 @@ class BaseProvider(ABC):
     ) -> StreamInfo:
         """Extract stream URL and subtitles for an episode"""
         pass
+
+
+# Keywords that, when found in tags/title, mark an item as NSFW / adult.
+_NSFW_KEYWORDS = (
+    "hentai",
+    "ecchi",
+    "xxx",
+    "porn",
+    "porno",
+    "18+",
+    "adult",
+    "nsfw",
+    "uncensored",
+    "sex",
+    "nude",
+    "naked",
+    "boobs",
+    "tits",
+    "dick",
+    "cock",
+    "pussy",
+    "milf",
+    "yaoi",
+    "yuri",
+    "futanari",
+    "lolicon",
+    "shotacon",
+    "incest",
+    "rape",
+    "bokep",
+    "mesum",
+)
+
+
+def is_nsfw_item(item: MediaItem) -> bool:
+    """Return True when the item is explicitly flagged NSFW or its tags/title
+    contain adult keywords."""
+    if item.nsfw:
+        return True
+    haystack = " ".join(item.tags + [item.title]).lower()
+    return any(kw in haystack for kw in _NSFW_KEYWORDS)

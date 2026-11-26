@@ -123,6 +123,7 @@ class AnoBoyProvider(BaseProvider):
                 seen.add(item_id)
 
                 season_match = re.search(r"season\s*(\d+)", series, re.I)
+                tags = [category_slug] if category_slug else []
                 results.append(
                     MediaItem(
                         id=item_id,
@@ -131,6 +132,7 @@ class AnoBoyProvider(BaseProvider):
                         media_type=MediaType.ANIME,
                         year=parse_year(raw_title),
                         category=self.category,
+                        tags=tags,
                         extra={
                             "category_slug": category_slug,
                             "post_url": href,
