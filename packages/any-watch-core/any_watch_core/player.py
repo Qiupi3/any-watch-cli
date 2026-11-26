@@ -309,8 +309,15 @@ def play_stream(
                     cmd.extend(["--es", "subs", chosen_sub_url])
                     cmd.extend(["--es", "subtitle", chosen_sub_url])
                     cmd.extend(["--es", "subtitles", chosen_sub_url])
-            elif name == "VLC" and chosen_sub_url:
-                cmd.extend(["--es", "subtitles_location", chosen_sub_url])
+            elif name == "VLC":
+                if sub_urls:
+                    for s_url in sub_urls:
+                        if s_url:
+                            cmd.extend(["--esa", "subs", s_url])
+                if chosen_sub_url:
+                    cmd.extend(["--es", "sub-file", chosen_sub_url])
+                    cmd.extend(["--es", "subs", chosen_sub_url])
+                    cmd.extend(["--es", "subtitles_location", chosen_sub_url])
             return cmd
 
         print(f"\n[~] Android Detected: Launching {primary_name} Intent for '{title}' ~")
