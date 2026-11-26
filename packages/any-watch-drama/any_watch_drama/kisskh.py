@@ -161,6 +161,10 @@ class KissKHProvider(BaseProvider):
             entries = _as_list(payload, "data", "results", "dramas", "items")
             seen: set[str] = set()
 
+            # Trim loose API matches: every query word must appear in the title
+            # so "Hotel del luna" doesn't return every hotel/drama on the site.
+            query_words = [w.lower() for w in query.split() if len(w) >= 2]
+
             for entry in entries:
                 if not isinstance(entry, dict):
                     continue
@@ -172,7 +176,10 @@ class KissKHProvider(BaseProvider):
                 title = _text(
                     _ci_get(entry, "title", "label", "name", "dramaName")
                 )
+                title_lower = title.lower()
                 if len(title) < 2 or drama_id in seen:
+                    continue
+                if query_words and not all(w in title_lower for w in query_words):
                     continue
                 seen.add(drama_id)
 
