@@ -90,11 +90,7 @@ def interactive_flow(
 
         # ----- 1b. NSFW filter -----
         if cfg.filter_nsfw:
-            before = len(items)
             items = [it for it in items if not is_nsfw_item(it)]
-            removed = before - len(items)
-            if removed:
-                print(f"[i] Filtered {removed} adult/NSFW result(s).")
 
         if not items:
             print(f"[!] No results found for '{query}'")

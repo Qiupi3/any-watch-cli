@@ -310,10 +310,13 @@ def play_stream(
                     cmd.extend(["--es", "subtitle", chosen_sub_url])
                     cmd.extend(["--es", "subtitles", chosen_sub_url])
             elif name == "VLC":
+                # VLC Android reads subtitle URLs from intent extras.
+                # Pass each discovered track as a string extra, plus the
+                # preferred one via subtitles_location.
                 if sub_urls:
                     for s_url in sub_urls:
                         if s_url:
-                            cmd.extend(["--esa", "subs", s_url])
+                            cmd.extend(["--es", "subs", s_url])
                 if chosen_sub_url:
                     cmd.extend(["--es", "sub-file", chosen_sub_url])
                     cmd.extend(["--es", "subs", chosen_sub_url])
