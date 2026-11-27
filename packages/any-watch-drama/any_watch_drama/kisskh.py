@@ -190,6 +190,10 @@ class KissKHProvider(BaseProvider):
 
                 country = _text(_ci_get(entry, "country", "countryName"))
                 tags = [country] if country else []
+                # Poster / thumbnail from the API entry (common field names).
+                thumb = _text(
+                    _ci_get(entry, "image", "poster", "cover", "thumb", "thumbnail")
+                )
                 results.append(
                     MediaItem(
                         id=drama_id,
@@ -199,6 +203,7 @@ class KissKHProvider(BaseProvider):
                         year=year or None,
                         category=self.category,
                         tags=tags,
+                        thumbnail=thumb or None,
                         extra={
                             "drama_id": drama_id,
                             "country": country,

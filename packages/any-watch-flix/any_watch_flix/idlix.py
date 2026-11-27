@@ -114,6 +114,11 @@ class IDLIXProvider(BaseProvider):
                 if len(title) < 2:
                     title = _clean_title(_slug_from_url(href).replace("-", " "))
 
+                # Poster / thumbnail from the card image.
+                thumb = ""
+                if image:
+                    thumb = image.get("src") or image.get("data-src") or ""
+
                 type_node = card.select_one(".card-type")
                 type_text = (
                     type_node.get_text(" ", strip=True).lower()
@@ -135,6 +140,7 @@ class IDLIXProvider(BaseProvider):
                         ),
                         year=parse_year(raw_title),
                         category=self.category,
+                        thumbnail=thumb or None,
                         extra={"slug": _slug_from_url(href)},
                     )
                 )

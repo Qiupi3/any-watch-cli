@@ -221,6 +221,7 @@ Hardsub-only providers simply ignore `--sub`.
 | `-s` | `--season` | Season number (for multi-season TV) | `-s 2` |
 | `--site` | `--site` | Use one provider/site only | `--site otakudesu` |
 | `--pick` | `--pick` | Force the category/site picker | `--pick "Frieren"` |
+| `-V` | `--visual` | Visual selection mode: thumbnails, descriptions, genre/tags | `-V "Frieren"` |
 | `--provider` | `--provider` | Limit the master CLI to one category | `--provider anime` |
 | `--list-sites` | `--list-sites` | Print sites, mirror domains, formats, and max quality | `--list-sites` |
 | `-v` | `--version` | Show the installed version | `-v` |
@@ -228,6 +229,70 @@ Hardsub-only providers simply ignore `--sub`.
 | `--update` | `--update` | Check and install the newer version | `any-watch --update` |
 
 Subcommands: `any-watch flix`, `any-watch anime`, `any-watch drama`.
+
+---
+
+## 🖼️ Visual selection mode (`-V` / `--visual`)
+
+By default the title picker shows a compact one-liner per result
+(`[Provider | TYPE] Title (Year) [tags] [NSFW]`). Pass `-V` / `--visual` to
+switch to a **rich card view** for every result:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ [1] [KissKH | DRAMA] Queen of Tears (2024)                      │
+│     Genre: Korea · Drama · Romance                              │
+│     A chaebol heiress and her husband ...                       │
+│     ┌──────────┐                                               │
+│     │  🖼️      │  (cached poster at ~/.cache/any-watch/...)   │
+│     └──────────┘                                               │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+Each card shows:
+
+* **Number + provider / type** — pick by number at the prompt
+* **Year** and **[NSFW]** marker when the item is adult-tagged
+* **Genre / tags** from the site (category, country, etc.)
+* **Synopsis / description** when the provider supplies it
+* **Thumbnail row** — the poster is downloaded (best-effort) into
+  `~/.cache/any-watch/thumbnails/`. When your terminal supports inline
+  images (iTerm2, kitty, WezTerm, ghostty) the real poster is drawn;
+  otherwise `viu` or `catimg` (if installed) renders truecolor block art.
+  Install one for inline previews:
+
+  ```bash
+  brew install viu        # macOS
+  sudo apt install catimg # Ubuntu
+  pkg install catimg      # Termux
+  ```
+
+  When nothing is available the card shows `Thumb: 🖼️ <cached-file>`.
+  Failures are silently ignored so a bad image never breaks selection.
+  Disable entirely with `ANY_WATCH_NO_THUMBS=1` or
+  `"render_thumbnails": false` in `config.json`.
+
+The same `fzf` / numbered-menu selection works underneath, and once you pick
+a title the flow continues exactly as normal (episode pick → stream → player).
+
+Example:
+
+```bash
+any-watch "Queen of Tears" -V
+any-watch-anime "Frieren" --visual
+any-watch-flix "Inception" -V --site idlix
+```
+
+Rendered card:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ [1] [KissKH | DRAMA] Queen of Tears (2024)                      │
+│  Genre: Korea, Drama, Romance                                   │
+│     A chaebol heiress and her husband navigate a ...            │
+│  Thumb: 🖼️  c1a67d5e9b92b82f.jpg                                │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 ---
 

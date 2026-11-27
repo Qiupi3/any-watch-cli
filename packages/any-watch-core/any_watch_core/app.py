@@ -7,7 +7,7 @@ import sys
 from typing import Optional, Sequence
 
 from . import __version__ as CORE_VERSION
-from .base import BaseProvider, MediaItem
+from .base import BaseProvider, MediaItem, is_nsfw_item
 from .catalog import (
     CATEGORIES,
     ProviderSpec,
@@ -17,9 +17,10 @@ from .catalog import (
     get_specs,
     load_providers,
 )
+from .config import get_config
 from .flow import _run, interactive_flow
 from .pooler import pool_search
-from .ui import prompt_selection
+from .ui import prompt_selection, prompt_visual_selection
 from .updates import (
     check_for_update,
     maybe_check,
@@ -49,6 +50,12 @@ def _parse_common(parser: argparse.ArgumentParser) -> None:
         "--list-sites",
         action="store_true",
         help="List the available sites for this category and exit",
+    )
+    parser.add_argument(
+        "-V",
+        "--visual",
+        action="store_true",
+        help="Visual selection mode: thumbnails, descriptions, genre/tags",
     )
 
 
@@ -165,18 +172,30 @@ def _pick_and_play(
     single_episode_mode: bool,
 ) -> None:
     results = _search(providers, query)
+
+    # ----- NSFW filter (multi-provider pooled results) -----
+    cfg = get_config()
+    if cfg.filter_nsfw:
+        results = [it for it in results if not is_nsfw_item(it)]
+
     if not results:
         names = ", ".join(provider.name for provider in providers)
         print(f"[!] No results found for '{query}' across {names}.")
         sys.exit(1)
 
-    labels = [item.display_tag for item in results]
-    chosen = prompt_selection(labels, "Select what to watch")
-    if not chosen:
-        print("[!] Nothing selected, exiting.")
-        sys.exit(0)
+    if args.visual:
+        selected: MediaItem | None = prompt_visual_selection(results, "Select what to watch")
+        if not selected:
+            print("[!] Nothing selected, exiting.")
+            sys.exit(0)
+    else:
+        labels = [item.display_tag for item in results]
+        chosen = prompt_selection(labels, "Select what to watch")
+        if not chosen:
+            print("[!] Nothing selected, exiting.")
+            sys.exit(0)
 
-    selected: MediaItem = results[labels.index(chosen)]
+        selected = results[labels.index(chosen)]
     print(f"\n[+] Selected: {selected.title}  [{selected.provider}]")
 
     target_provider = next(

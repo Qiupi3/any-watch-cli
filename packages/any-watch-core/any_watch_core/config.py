@@ -19,6 +19,8 @@ class Config:
     wheel_index: str = ""
     # Hide NSFW / adult-tagged search results (bool).
     filter_nsfw: bool = True
+    # Render inline thumbnails in visual selection mode (bool).
+    render_thumbnails: bool = True
 
 
 def _get_config_dir() -> Path:

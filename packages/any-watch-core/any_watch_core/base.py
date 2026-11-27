@@ -33,6 +33,8 @@ class MediaItem:
     category: str = "General"  # e.g. "Movie/Series", "Anime", "Drama"
     tags: list[str] = field(default_factory=list)  # genre / tags from the site
     nsfw: bool = False  # whether the item is flagged as adult / NSFW
+    thumbnail: str | None = None  # poster / cover image URL
+    description: str | None = None  # synopsis / plot summary
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -40,6 +42,9 @@ class MediaItem:
         """Formatted tag for pooler selection, e.g. [FlixHQ | TV] Queen of Tears (2024) [Action, Drama]"""
         tag = f"[{self.provider} | {self.media_type.value.upper()}]"
         yr = f" ({self.year})" if self.year else ""
+        # Avoid doubling the year when it is already part of the title.
+        if yr and yr in self.title:
+            yr = ""
         tg = f" [{', '.join(self.tags)}]" if self.tags else ""
         nsfw_marker = " [NSFW]" if self.nsfw else ""
         return f"{tag} {self.title}{yr}{tg}{nsfw_marker}"

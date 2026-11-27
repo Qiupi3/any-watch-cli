@@ -108,6 +108,8 @@ class LK21Provider(BaseProvider):
                         ),
                         year=str(entry.get("year") or ""),
                         category=self.category,
+                        thumbnail=entry.get("poster") or None,
+                        description=entry.get("description") or None,
                         extra={
                             "slug": slug,
                             "poster": entry.get("poster") or "",

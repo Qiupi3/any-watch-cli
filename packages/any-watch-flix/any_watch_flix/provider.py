@@ -72,6 +72,9 @@ class FlixHQProvider(BaseProvider):
                                 break
 
                     full_url = urljoin(BASE_URL, href)
+                    # Poster / thumbnail from the film poster block.
+                    poster_el = poster.find("img") if poster else None
+                    thumb = poster_el.get("src") or poster_el.get("data-src") or "" if poster_el else ""
                     results.append(
                         MediaItem(
                             id=full_url,
@@ -80,6 +83,7 @@ class FlixHQProvider(BaseProvider):
                             media_type=media_type,
                             year=year,
                             category=self.category,
+                            thumbnail=thumb or None,
                             extra={"href": href},
                         )
                     )

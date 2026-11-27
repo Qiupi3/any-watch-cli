@@ -124,6 +124,9 @@ class AnoBoyProvider(BaseProvider):
 
                 season_match = re.search(r"season\s*(\d+)", series, re.I)
                 tags = [category_slug] if category_slug else []
+                # Thumbnail from the post image.
+                img = post.select_one("img[src], img[data-src]")
+                thumb = img.get("src") or img.get("data-src") or "" if img else ""
                 results.append(
                     MediaItem(
                         id=item_id,
@@ -133,6 +136,7 @@ class AnoBoyProvider(BaseProvider):
                         year=parse_year(raw_title),
                         category=self.category,
                         tags=tags,
+                        thumbnail=thumb or None,
                         extra={
                             "category_slug": category_slug,
                             "post_url": href,

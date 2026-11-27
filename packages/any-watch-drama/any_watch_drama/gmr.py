@@ -133,6 +133,10 @@ class GmrThemeProvider(BaseProvider):
                         hint = f"{image.get('title', '')} {image.get('alt', '')}"
                     year = parse_year(hint)
 
+                # Thumbnail / poster from the article image.
+                thumb_el = article.select_one("img[src], img[data-src]")
+                thumb = thumb_el.get("src") or thumb_el.get("data-src") or "" if thumb_el else ""
+
                 seen.add(href)
                 results.append(
                     MediaItem(
@@ -142,6 +146,7 @@ class GmrThemeProvider(BaseProvider):
                         media_type=MediaType.DRAMA,
                         year=year,
                         category=self.category,
+                        thumbnail=thumb or None,
                         extra={"raw_title": raw_title},
                     )
                 )
