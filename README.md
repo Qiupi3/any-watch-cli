@@ -13,11 +13,32 @@ Built purely for **streaming playback** (no downloader bloat for video). Written
 If you want the `any-watch` commands available everywhere in your terminal:
 
 ```bash
-uv tool install ./release/any_watch-1.0.0.0-py3-none-any.whl --find-links ./release/
+# Always install the latest built wheel (latest version first)
+uv tool install --force --reinstall ./release/any_watch-[0-9]*.whl --find-links ./release/
 ```
 
 > **Why `uv tool install`?**
 > `uv pip install` installs into the local `.venv` folder, whereas `uv tool install` installs binaries directly into your `~/.local/bin/` so you can run `any-watch` from any folder.
+
+#### Install / update the current build
+
+Use this after cloning the repo or pulling new wheels:
+
+```bash
+# Build fresh wheels
+./scripts/build.sh
+
+# Install them globally (use --force to allow downgrades, e.g. after a rebase)
+uv cache clean any-watch-core any-watch-flix any-watch-anime any-watch-drama any-watch
+uv tool install --force --reinstall ./release/any_watch-[0-9]*.whl --find-links ./release/
+
+# Verify
+any-watch --version
+```
+
+> `--force` is required whenever the version goes backwards (e.g. after a rebase or
+> checkout of an older tag). Without it `uv` refuses to install an older wheel over
+> a newer one.
 
 #### Force reinstall / repair (only if needed)
 
@@ -28,7 +49,7 @@ run it only if you actually need it:
 ```bash
 # uv: drop cached wheels, then reinstall over the existing install
 uv cache clean any-watch-core any-watch-flix any-watch-anime any-watch-drama any-watch
-uv tool install --force --reinstall ./release/any_watch-1.0.0.0-py3-none-any.whl --find-links ./release/
+uv tool install --force --reinstall ./release/any_watch-[0-9]*.whl --find-links ./release/
 
 # pip equivalent
 pip install --force-reinstall --no-cache-dir ./release/*.whl
@@ -81,11 +102,11 @@ cd any-watch-cli
 
 This compiles all modules using `hatch` and places fresh `.whl` files into `release/`:
 
-* `release/any_watch_core-1.0.0.0-py3-none-any.whl`
-* `release/any_watch_flix-1.0.0.0-py3-none-any.whl`
-* `release/any_watch_anime-1.0.0.0-py3-none-any.whl`
-* `release/any_watch_drama-1.0.0.0-py3-none-any.whl`
-* `release/any_watch-1.0.0.0-py3-none-any.whl`
+* `release/any_watch_core-<version>-py3-none-any.whl`
+* `release/any_watch_flix-<version>-py3-none-any.whl`
+* `release/any_watch_anime-<version>-py3-none-any.whl`
+* `release/any_watch_drama-<version>-py3-none-any.whl`
+* `release/any_watch-<version>-py3-none-any.whl`
 
 ---
 
