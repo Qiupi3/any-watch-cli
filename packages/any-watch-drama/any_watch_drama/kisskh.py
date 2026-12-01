@@ -49,7 +49,8 @@ _KISSKH_IV = bytes.fromhex("01504af356e619cf2e42bba68c3f70f9")
 _API_HEADERS = {
     **DEFAULT_HEADERS,
     "Accept": "application/json, text/plain, */*",
-    "Origin": "https://kisskh.co",
+    # NOTE: no Origin header. Cloudflare stalls API requests that carry
+    # Origin when reached through the DoH raw-IP fallback (Host+SNI set).
     "Referer": "https://kisskh.co/",
 }
 
@@ -137,7 +138,7 @@ class KissKHProvider(BaseProvider):
                     f"{base}{path}",
                     params=params,
                     headers=_API_HEADERS,
-                    timeout=15,
+                    timeout=30,
                 )
             except Exception:
                 continue
