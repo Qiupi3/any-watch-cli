@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "any-watch-flix"
-version = "1.0.0.2"
+version = "1.0.0.3"
 description = "Stream movies and Western TV via FlixHQ, LK21, and IDLIX"
 license = { text = "GPLv3" }
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-    "any-watch-core>=1.0.0.2",
+    "any-watch-core>=1.0.0.3",
     "beautifulsoup4>=4.12.0",
 ]
 
