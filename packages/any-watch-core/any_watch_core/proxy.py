@@ -84,6 +84,58 @@ class StreamProxyHandler(BaseHTTPRequestHandler):
                 req.add_header(k, v)
         return req
 
+    def _rewrite_media_playlist(
+        self, content: str, base_url: str, proxy_segments: bool = True
+    ) -> str:
+        """Rewrite a media playlist's segment/key/map URIs for local playback."""
+        local_base = f"http://127.0.0.1:{self.proxy.port}"
+        new_lines = []
+
+        for line in content.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+
+            if stripped.startswith("#"):
+                if stripped.startswith(("#EXT-X-MAP:", "#EXT-X-KEY:")):
+                    def rewrite_uri(match: re.Match[str]) -> str:
+                        abs_uri = urllib.parse.urljoin(base_url, match.group(1))
+                        if proxy_segments:
+                            local_uri = (
+                                f"{local_base}/proxy_segment"
+                                f"?url={urllib.parse.quote(abs_uri)}"
+                            )
+                        else:
+                            local_uri = abs_uri
+                        return f'URI="{local_uri}"'
+
+                    stripped = re.sub(
+                        r'URI="([^"]+)"', rewrite_uri, stripped, count=1
+                    )
+                new_lines.append(stripped)
+                continue
+
+            abs_seg = urllib.parse.urljoin(base_url, stripped)
+            if proxy_segments:
+                new_lines.append(
+                    f"{local_base}/proxy_segment"
+                    f"?url={urllib.parse.quote(abs_seg)}"
+                )
+            else:
+                new_lines.append(abs_seg)
+
+        return "\n".join(new_lines)
+
+    def _send_playlist(self, content: str, head_only: bool) -> None:
+        out_body = content.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.apple.mpegurl")
+        self.send_header("Content-Length", str(len(out_body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(out_body)
+
     def _handle_master_m3u8(self, head_only: bool) -> None:
         req = self._make_upstream_request(self.proxy.stream.url)
         with urllib.request.urlopen(req, timeout=12) as resp:
@@ -92,6 +144,19 @@ class StreamProxyHandler(BaseHTTPRequestHandler):
         local_base = f"http://127.0.0.1:{self.proxy.port}"
         stream = self.proxy.stream
         lines = content.splitlines()
+
+        # Some providers return a media playlist directly (no variants). Rewrite
+        # its relative segment URIs through the proxy and keep subtitle injection
+        # out of media playlists, which is only valid in a master playlist.
+        is_master = any(
+            line.strip().startswith("#EXT-X-STREAM-INF:") for line in lines
+        )
+        if not is_master:
+            self._send_playlist(
+                self._rewrite_media_playlist(content, stream.url),
+                head_only,
+            )
+            return
 
         # Build subtitle HLS lines if subtitles are available and not already in master
         has_embedded_subs = any("#EXT-X-MEDIA:TYPE=SUBTITLES" in l for l in lines)
@@ -136,14 +201,7 @@ class StreamProxyHandler(BaseHTTPRequestHandler):
                 new_lines.extend(sub_lines)
                 inserted_subs = True
 
-        out_body = "\n".join(new_lines).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.apple.mpegurl")
-        self.send_header("Content-Length", str(len(out_body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
-        if not head_only:
-            self.wfile.write(out_body)
+        self._send_playlist("\n".join(new_lines), head_only)
 
     def _handle_proxy_variant(self, url: str, head_only: bool) -> None:
         if not url:
@@ -154,38 +212,12 @@ class StreamProxyHandler(BaseHTTPRequestHandler):
         with urllib.request.urlopen(req, timeout=12) as resp:
             content = resp.read().decode("utf-8", errors="replace")
 
-        local_base = f"http://127.0.0.1:{self.proxy.port}"
-        lines = content.splitlines()
-        new_lines = []
-
-        for line in lines:
-            stripped = line.strip()
-            if not stripped:
-                continue
-            if stripped.startswith("#"):
-                if stripped.startswith("#EXT-X-MAP:URI="):
-                    m = re.search(r'#EXT-X-MAP:URI="([^"]+)"', stripped)
-                    if m:
-                        map_url = urllib.parse.urljoin(url, m.group(1))
-                        proxied = f"{local_base}/proxy_segment?url={urllib.parse.quote(map_url)}"
-                        stripped = f'#EXT-X-MAP:URI="{proxied}"'
-                new_lines.append(stripped)
-            else:
-                abs_seg = urllib.parse.urljoin(url, stripped)
-                # Proxy segments through local proxy if upstream requires Referer
-                if self.proxy.stream.referer:
-                    new_lines.append(f"{local_base}/proxy_segment?url={urllib.parse.quote(abs_seg)}")
-                else:
-                    new_lines.append(abs_seg)
-
-        out_body = "\n".join(new_lines).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.apple.mpegurl")
-        self.send_header("Content-Length", str(len(out_body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
-        if not head_only:
-            self.wfile.write(out_body)
+        rewritten = self._rewrite_media_playlist(
+            content,
+            url,
+            proxy_segments=bool(self.proxy.stream.referer),
+        )
+        self._send_playlist(rewritten, head_only)
 
     def _handle_proxy_stream(self, url: str, head_only: bool) -> None:
         headers = {}
