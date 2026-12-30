@@ -53,6 +53,7 @@ def _build_sbox() -> bytes:
 
 
 _SBOX = _build_sbox()
+_INV_SBOX = bytes(_SBOX.index(value) for value in range(256))
 
 
 def _expand_key(key: bytes) -> tuple[list[list[int]], int]:
@@ -113,6 +114,42 @@ def _mix_columns(state: list[int]) -> list[int]:
     return mixed
 
 
+def _inv_shift_rows(state: list[int]) -> list[int]:
+    return [
+        state[0],
+        state[13],
+        state[10],
+        state[7],
+        state[4],
+        state[1],
+        state[14],
+        state[11],
+        state[8],
+        state[5],
+        state[2],
+        state[15],
+        state[12],
+        state[9],
+        state[6],
+        state[3],
+    ]
+
+
+def _inv_mix_columns(state: list[int]) -> list[int]:
+    mixed: list[int] = []
+    for column in range(4):
+        a0, a1, a2, a3 = state[column * 4 : column * 4 + 4]
+        mixed.extend(
+            [
+                _gf_mul(a0, 14) ^ _gf_mul(a1, 11) ^ _gf_mul(a2, 13) ^ _gf_mul(a3, 9),
+                _gf_mul(a0, 9) ^ _gf_mul(a1, 14) ^ _gf_mul(a2, 11) ^ _gf_mul(a3, 13),
+                _gf_mul(a0, 13) ^ _gf_mul(a1, 9) ^ _gf_mul(a2, 14) ^ _gf_mul(a3, 11),
+                _gf_mul(a0, 11) ^ _gf_mul(a1, 13) ^ _gf_mul(a2, 9) ^ _gf_mul(a3, 14),
+            ]
+        )
+    return mixed
+
+
 class _AES:
     def __init__(self, key: bytes) -> None:
         words, self.rounds = _expand_key(key)
@@ -140,6 +177,64 @@ class _AES:
         return bytes(
             byte ^ key for byte, key in zip(state, self.round_keys[self.rounds])
         )
+
+    def decrypt_block(self, block: bytes) -> bytes:
+        if len(block) != 16:
+            raise ValueError("AES block must be 16 bytes")
+        state = [
+            byte ^ key for byte, key in zip(block, self.round_keys[self.rounds])
+        ]
+
+        for round_index in range(self.rounds - 1, 0, -1):
+            state = _inv_shift_rows(state)
+            state = [_INV_SBOX[byte] for byte in state]
+            state = [
+                byte ^ key
+                for byte, key in zip(state, self.round_keys[round_index])
+            ]
+            state = _inv_mix_columns(state)
+
+        state = _inv_shift_rows(state)
+        state = [_INV_SBOX[byte] for byte in state]
+        return bytes(
+            byte ^ key for byte, key in zip(state, self.round_keys[0])
+        )
+
+
+def _pkcs7_pad(data: bytes) -> bytes:
+    padding = 16 - len(data) % 16
+    return bytes(data) + bytes([padding]) * padding
+
+
+def _pkcs7_unpad(data: bytes) -> bytes:
+    if not data or len(data) % 16:
+        raise ValueError("AES-ECB ciphertext must be a non-empty multiple of 16 bytes")
+    padding = data[-1]
+    if padding < 1 or padding > 16 or data[-padding:] != bytes([padding]) * padding:
+        raise ValueError("Invalid PKCS#7 padding")
+    return data[:-padding]
+
+
+def aes_ecb_encrypt(key: bytes, plaintext: bytes) -> bytes:
+    """Encrypt ``plaintext`` with AES-ECB and PKCS#7 padding."""
+    aes = _AES(bytes(key))
+    padded = _pkcs7_pad(plaintext)
+    return b"".join(
+        aes.encrypt_block(padded[offset : offset + 16])
+        for offset in range(0, len(padded), 16)
+    )
+
+
+def aes_ecb_decrypt(key: bytes, ciphertext: bytes) -> bytes:
+    """Decrypt ``ciphertext`` with AES-ECB and remove PKCS#7 padding."""
+    if not ciphertext or len(ciphertext) % 16:
+        raise ValueError("AES-ECB ciphertext must be a non-empty multiple of 16 bytes")
+    aes = _AES(bytes(key))
+    plaintext = b"".join(
+        aes.decrypt_block(ciphertext[offset : offset + 16])
+        for offset in range(0, len(ciphertext), 16)
+    )
+    return _pkcs7_unpad(plaintext)
 
 
 def _pad16(data: bytes) -> bytes:
@@ -248,4 +343,9 @@ def aes_gcm_decrypt(
     return bytes(plaintext)
 
 
-__all__ = ["aes_cbc_encrypt", "aes_gcm_decrypt"]
+__all__ = [
+    "aes_cbc_encrypt",
+    "aes_ecb_decrypt",
+    "aes_ecb_encrypt",
+    "aes_gcm_decrypt",
+]

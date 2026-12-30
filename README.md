@@ -118,7 +118,7 @@ Each module can be installed and used **independently**:
 | Package Wheel | Standalone Command | What it Streams |
 |---|---|---|
 | `any_watch_core` | *(engine)* | Shared player, config, catalog, extraction, & selection UI |
-| `any_watch_flix` | `any-watch-flix` | Movies & Western TV — FlixHQ, LK21, IDLIX |
+| `any_watch_flix` | `any-watch-flix` | Movies & TV — FlixHQ, LK21, IDLIX, Loklok |
 | `any_watch_anime` | `any-watch-anime` | Anime — HiAnime, AnoBoy, Oploverz, OtakuDesu, Samehadaku |
 | `any_watch_drama` | `any-watch-drama` | KDrama/CDrama — KissKH, NaraShika, Nontongo, DramaSerial, Drakorindo |
 | `any_watch_web` | `any-watch-web` | Netflix-style browser UI powered by the same engine |
@@ -135,6 +135,7 @@ Each module can be installed and used **independently**:
 | **FlixHQ** | 1080p | `flixhqz.net` | Softsub | Global movies & TV |
 | **LK21** | 1080p | `tv12.lk21official.cc`, `lk21.de` | Hardsub | Indonesian movie index; JSON search + playcdn |
 | **IDLIX** | 1080p | `idlixmovie.com`, `idlix.lat`, `idlix.com`, `idlix.link` | Softsub (.vtt) | Series API + proxied HLS with `.vtt` tracks |
+| **Loklok** | 1080p | `h5.loklok.team`, `h5-api.hehekang.com` | Softsub (.srt) | Signed H5 API (RSA/AES) + HLS preview stream |
 
 ### 🎌 Anime — Sub Indo
 

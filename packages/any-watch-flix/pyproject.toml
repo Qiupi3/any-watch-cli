@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "any-watch-flix"
 version = "1.0.0.3"
-description = "Stream movies and Western TV via FlixHQ, LK21, and IDLIX"
+description = "Stream movies and TV via FlixHQ, LK21, IDLIX, and Loklok"
 license = { text = "GPLv3" }
 readme = "README.md"
 requires-python = ">=3.9"

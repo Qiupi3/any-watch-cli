@@ -112,6 +112,18 @@ PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
         feasibility="Tinggi / Sedang",
         note="DooPlay theme + doo_player_ajax JSON endpoint.",
     ),
+    ProviderSpec(
+        key="loklok",
+        name="Loklok",
+        category="flix",
+        module="any_watch_flix.loklok",
+        class_name="LoklokProvider",
+        domains=("h5.loklok.team", "h5-api.hehekang.com"),
+        subtitle_format="Softsub (.srt)",
+        max_quality="1080p",
+        feasibility="Sangat Tinggi (API)",
+        note="Signed H5 API (RSA/AES) + HLS preview stream.",
+    ),
     # ----------------------------------------------------------------- Anime
     ProviderSpec(
         key="hianime",
