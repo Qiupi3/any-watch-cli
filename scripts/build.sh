@@ -4,25 +4,25 @@ set -e
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-# Detect hatch binary
-HATCH_BIN=""
-if command -v hatch >/dev/null 2>&1; then
-    HATCH_BIN="hatch"
-elif [ -f "$ROOT_DIR/.venv/bin/hatch" ]; then
-    HATCH_BIN="$ROOT_DIR/.venv/bin/hatch"
+# Detect hatchling (lighter than hatch; no extra uv dependency)
+HATCHLING_BIN=""
+if command -v hatchling >/dev/null 2>&1; then
+    HATCHLING_BIN="hatchling"
+elif [ -f "$ROOT_DIR/.venv/bin/hatchling" ]; then
+    HATCHLING_BIN="$ROOT_DIR/.venv/bin/hatchling"
 else
-    echo "[!] 'hatch' not found. Installing hatch..."
-    pip install hatch >/dev/null 2>&1 || uv pip install hatch >/dev/null 2>&1
-    HATCH_BIN="hatch"
+    echo "[!] 'hatchling' not found. Installing hatchling..."
+    pip install hatchling >/dev/null 2>&1 || uv pip install hatchling >/dev/null 2>&1
+    HATCHLING_BIN="hatchling"
 fi
 
 mkdir -p "$ROOT_DIR/release"
 rm -f "$ROOT_DIR/release/"*.whl
 
 echo "=== Building any-watch-cli packages ==="
-for pkg in any-watch-core any-watch-flix any-watch-anime any-watch-drama any-watch; do
+for pkg in any-watch-core any-watch-flix any-watch-anime any-watch-drama any-watch-web any-watch; do
     echo "[+] Building $pkg..."
-    (cd "$ROOT_DIR/packages/$pkg" && rm -rf dist && "$HATCH_BIN" build --target wheel > /dev/null && mv dist/*.whl "$ROOT_DIR/release/")
+    (cd "$ROOT_DIR/packages/$pkg" && rm -rf dist && "$HATCHLING_BIN" build -t wheel > /dev/null && mv dist/*.whl "$ROOT_DIR/release/")
 done
 
 echo ""

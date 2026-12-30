@@ -295,6 +295,7 @@ def run_master_app(argv: Optional[list[str]] = None) -> None:
             "  any-watch flix <query>     🍿 Movies & Western TV\n"
             "  any-watch anime <query>    🎌 Anime Sub Indo\n"
             "  any-watch drama <query>    📺 KDrama & CDrama\n"
+            "  any-watch web              🖥️  Netflix-style browser UI\n"
             "\n"
             "Interactive picker:\n"
             "  any-watch                  choose category → site → title\n"

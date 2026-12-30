@@ -106,6 +106,7 @@ This compiles all modules using `hatch` and places fresh `.whl` files into `rele
 * `release/any_watch_flix-<version>-py3-none-any.whl`
 * `release/any_watch_anime-<version>-py3-none-any.whl`
 * `release/any_watch_drama-<version>-py3-none-any.whl`
+* `release/any_watch_web-<version>-py3-none-any.whl`
 * `release/any_watch-<version>-py3-none-any.whl`
 
 ---
@@ -120,6 +121,7 @@ Each module can be installed and used **independently**:
 | `any_watch_flix` | `any-watch-flix` | Movies & Western TV — FlixHQ, LK21, IDLIX |
 | `any_watch_anime` | `any-watch-anime` | Anime — HiAnime, AnoBoy, Oploverz, OtakuDesu, Samehadaku |
 | `any_watch_drama` | `any-watch-drama` | KDrama/CDrama — KissKH, NaraShika, Nontongo, DramaSerial, Drakorindo |
+| `any_watch_web` | `any-watch-web` | Netflix-style browser UI powered by the same engine |
 | `any_watch` | `any-watch` | Master CLI across all categories |
 
 ---
@@ -211,6 +213,26 @@ any-watch-drama "Hidden Love" --site kisskh
 ```
 
 The category binaries also accept `--site`, interactive site selection (just omit the query), and `--list-sites`.
+
+### 🌐 Web UI (Netflix-style browser)
+
+The optional web module adds a browser UI on top of the same engine. It does
+not replace the CLI — search, episodes, streams, subtitles and mirror fallback
+all run through `any-watch-core` and the category providers.
+
+```bash
+any-watch-web                 # serves http://127.0.0.1:8765
+any-watch-web --open          # launch and open the default browser
+any-watch web --port 9000     # same launcher via the master CLI
+```
+
+The UI includes a hero billboard, horizontal poster rows, detail modal,
+episode picker, full-screen HLS/MP4 player with subtitle tracks, automatic
+mirror fallback, and a "Play in desktop player" button that hands off to MPV,
+VLC, or IINA. Search results are enriched with best-effort IMDb metadata
+(posters, backdrops, synopsis, IMDb rating, cast, director, genres, runtime,
+country, awards, and IMDb links) while falling back to provider data offline;
+set `ANY_WATCH_NO_IMDB=1` to disable enrichment.
 
 ---
 

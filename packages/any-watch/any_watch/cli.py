@@ -11,6 +11,7 @@ SUBCOMMANDS = {
     "flix": "any_watch_flix.cli",
     "anime": "any_watch_anime.cli",
     "drama": "any_watch_drama.cli",
+    "web": "any_watch_web.cli",
 }
 
 

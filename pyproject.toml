@@ -11,6 +11,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "any-watch>=1.0.0.3",
+    "any-watch-web>=1.0.0.3",
 ]
 
 [project.scripts]
@@ -18,6 +19,7 @@ any-watch = "any_watch.cli:main"
 any-watch-flix = "any_watch_flix.cli:main"
 any-watch-anime = "any_watch_anime.cli:main"
 any-watch-drama = "any_watch_drama.cli:main"
+any-watch-web = "any_watch_web.cli:main"
 
 [tool.uv.workspace]
 members = [
@@ -25,6 +27,7 @@ members = [
     "packages/any-watch-flix",
     "packages/any-watch-anime",
     "packages/any-watch-drama",
+    "packages/any-watch-web",
     "packages/any-watch",
 ]
 
@@ -33,6 +36,7 @@ any-watch-core = { workspace = true }
 any-watch-flix = { workspace = true }
 any-watch-anime = { workspace = true }
 any-watch-drama = { workspace = true }
+any-watch-web = { workspace = true }
 any-watch = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
