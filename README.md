@@ -118,9 +118,9 @@ Each module can be installed and used **independently**:
 | Package Wheel | Standalone Command | What it Streams |
 |---|---|---|
 | `any_watch_core` | *(engine)* | Shared player, config, catalog, extraction, & selection UI |
-| `any_watch_flix` | `any-watch-flix` | Movies & TV — FlixHQ, LK21, IDLIX, Loklok |
+| `any_watch_flix` | `any-watch-flix` | Movies & TV — FlixHQ, LK21, IDLIX |
 | `any_watch_anime` | `any-watch-anime` | Anime — HiAnime, AnoBoy, Oploverz, OtakuDesu, Samehadaku |
-| `any_watch_drama` | `any-watch-drama` | KDrama/CDrama — KissKH, NaraShika, Nontongo, DramaSerial, Drakorindo |
+| `any_watch_drama` | `any-watch-drama` | KDrama/CDrama — KissKH, Dramacool, Nontongo, NaraShika |
 | `any_watch_web` | `any-watch-web` | Netflix-style browser UI powered by the same engine |
 | `any_watch` | `any-watch` | Master CLI across all categories |
 
@@ -135,7 +135,6 @@ Each module can be installed and used **independently**:
 | **FlixHQ** | 1080p | `flixhqz.net` | Softsub | Global movies & TV |
 | **LK21** | 1080p | `tv12.lk21official.cc`, `lk21.de` | Hardsub | Indonesian movie index; JSON search + playcdn |
 | **IDLIX** | 1080p | `idlixmovie.com`, `idlix.lat`, `idlix.com`, `idlix.link` | Softsub (.vtt) | Series API + proxied HLS with `.vtt` tracks |
-| **Loklok** | 1080p | `h5.loklok.team`, `h5-api.hehekang.com` | Softsub (.srt) | Signed H5 API (RSA/AES) + HLS preview stream |
 
 ### 🎌 Anime — Sub Indo
 
@@ -152,6 +151,7 @@ Each module can be installed and used **independently**:
 | Site | Max quality | Active domains | Format | Notes |
 |---|---|---|---|---|
 | **KissKH** | 1080p | `kisskh.co` | Softsub (.srt) | REST API + per-episode `kkey`; DoH fallback |
+| **Dramacool** | 1080p | `wxx.dramacool.com.tr`, `dramacool.com.tr` | Softsub (.srt) | Current HTML catalog; full playback via KissKH episode IDs |
 | **NaraShika** | 720p | `narashika.top`, `narashika.vip` | Softsub (.srt) + Hardsub | GMR theme; falls back to Nontongo for dead hosts |
 | **Nontongo** | 1080p | `nontongo.site` | Hardsub | Encrypted `window.__PX` player → HLS |
 | **DramaSerial** | 720p | `dramaserial.movie`, `tv1.dramaserial.movie` | Hardsub | GMR theme; falls back to Nontongo when its CDN dies |
@@ -160,7 +160,7 @@ Each module can be installed and used **independently**:
 > `Max quality` is the best resolution the site normally serves; the picker
 > shows it next to each site. Mirror domains rotate. If a site fails, try
 > another mirror or another provider.
-> KissKH replaces the retired DramaCool source; `DramaProvider` remains as a compatibility alias.
+> Dramacool uses KissKH's public episode API for full playback, so its episodes inherit KissKH softsubs and HLS sources. `DramaProvider` remains as a compatibility alias for older imports.
 
 ---
 

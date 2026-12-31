@@ -112,18 +112,6 @@ PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
         feasibility="Tinggi / Sedang",
         note="DooPlay theme + doo_player_ajax JSON endpoint.",
     ),
-    ProviderSpec(
-        key="loklok",
-        name="Loklok",
-        category="flix",
-        module="any_watch_flix.loklok",
-        class_name="LoklokProvider",
-        domains=("h5.loklok.team", "h5-api.hehekang.com"),
-        subtitle_format="Softsub (.srt)",
-        max_quality="1080p",
-        feasibility="Sangat Tinggi (API)",
-        note="Signed H5 API (RSA/AES) + HLS preview stream.",
-    ),
     # ----------------------------------------------------------------- Anime
     ProviderSpec(
         key="hianime",
@@ -190,6 +178,18 @@ PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
         max_quality="1080p",
         feasibility="Sangat Tinggi (API)",
         note="REST API + per-episode kkey; DoH fallback when local DNS drops it.",
+    ),
+    ProviderSpec(
+        key="dramacool",
+        name="Dramacool",
+        category="drama",
+        module="any_watch_drama.dramacool",
+        class_name="DramacoolProvider",
+        domains=("wxx.dramacool.com.tr", "dramacool.com.tr"),
+        subtitle_format="Softsub (.srt)",
+        max_quality="1080p",
+        feasibility="Tinggi (HTML + KissKH API)",
+        note="Current HTML catalog; full playback via KissKH episode IDs.",
     ),
 )
 

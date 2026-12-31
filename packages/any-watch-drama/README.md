@@ -1,6 +1,6 @@
 # any-watch-drama
 
-Stream Korean (KDrama), Chinese (CDrama), and other Asian dramas in your terminal from **KissKH, NaraShika, Nontongo, DramaSerial, and Drakorindo**.
+Stream Korean (KDrama), Chinese (CDrama), and other Asian dramas in your terminal from **KissKH, Dramacool, Nontongo, and NaraShika**.
 
 ```bash
 any-watch-drama "Queen of Tears"
@@ -17,4 +17,4 @@ any-watch-drama
 any-watch-drama --list-sites
 ```
 
-KissKH is the primary API-backed provider and replaces the retired DramaCool source. NaraShika and DramaSerial share a GMR-based scraper, with mirror domains selected automatically.
+KissKH is the primary API-backed provider. Dramacool adds a current HTML search/detail catalog and resolves its episode players through KissKH's full-playback API. NaraShika uses a GMR-based scraper with mirror domains selected automatically.
