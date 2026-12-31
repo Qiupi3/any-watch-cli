@@ -12,7 +12,7 @@ DoH-resolved address.
 
 import re
 from typing import Any, Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -36,6 +36,14 @@ from any_watch_core.extract import (
 
 KISSKH_WEB_BASES = ("https://kisskh.co",)
 KISSKH_FALLBACK_PLAYER = "https://2ivdeo.buzz/kisskh/{episode_id}/source"
+# Hosts that KissKH still returns in ThirdParty records but that are parked,
+# expired, or unreachable. Skip them immediately instead of waiting on a
+# connection timeout.
+_DEAD_THIRD_PARTY_HOSTS = (
+    "sbplay2.xyz",
+    "sbplay.org",
+    "streamsb.xyz",
+)
 
 # Constants lifted from the KissKH web player bundle.
 _KISSKH_APP_VER = "2.8.10"
@@ -296,17 +304,39 @@ class KissKHProvider(BaseProvider):
             )
 
             video = ""
+            third_party = ""
+            payload_ok = isinstance(payload, dict)
+            resolved_referer = ""
             subtitles: list[SubtitleTrack] = []
-            if isinstance(payload, dict):
+            if payload_ok:
                 video = _text(_ci_get(payload, "video", "source", "stream", "url"))
+                third_party = _text(
+                    _ci_get(payload, "thirdparty", "third_party", "thirdParty")
+                )
                 subtitles = self._parse_subtitles(
                     _as_list(payload, "subtitles", "tracks", "captions")
                 )
 
+            if not video and third_party:
+                host = (urlparse(third_party).netloc or "").lower().split(":")[0]
+                dead_host = any(
+                    host == bad or host.endswith(f".{bad}")
+                    for bad in _DEAD_THIRD_PARTY_HOSTS
+                )
+                if not dead_host:
+                    resolved, referer, extra_subs = await resolve_stream(
+                        client, third_party, referer="https://kisskh.co/"
+                    )
+                    if resolved:
+                        video = resolved
+                        resolved_referer = referer or "https://kisskh.co/"
+                        if not subtitles:
+                            subtitles = extra_subs
+
             if not subtitles:
                 subtitles = await self._fetch_subtitles(client, episode.id)
 
-            if not video:
+            if not video and not third_party:
                 video, fallback_subs = await self._resolve_fallback_player(
                     client, episode
                 )
@@ -314,9 +344,22 @@ class KissKHProvider(BaseProvider):
                     subtitles = fallback_subs
 
             if not video:
+                if not payload_ok:
+                    raise RuntimeError(
+                        "KissKH API did not return episode data. The mirror may be "
+                        "blocked or the episode may be missing; try again later or "
+                        "choose another provider."
+                    )
+                if third_party:
+                    raise RuntimeError(
+                        "KissKH has no direct video for this episode; it only "
+                        "provided an external third-party player that could not be "
+                        "resolved (the host may be down). This is not a region lock."
+                    )
                 raise RuntimeError(
-                    "KissKH did not return a playable source for this episode. "
-                    "The API mirror may be blocked or the episode is region-locked."
+                    "KissKH returned no playable source for this episode. The "
+                    "episode's source may be missing from the site; try another "
+                    "provider."
                 )
 
             if video.startswith("//"):
@@ -324,7 +367,7 @@ class KissKHProvider(BaseProvider):
             elif video.startswith("/"):
                 video = urljoin("https://kisskh.co", video)
 
-            final_referer = "https://kisskh.co/"
+            final_referer = resolved_referer or "https://kisskh.co/"
             if not re.search(r"\.(?:m3u8|mp4|webm)(?:[?#]|$)", video, re.I):
                 resolved, referer, extra_subs = await resolve_stream(
                     client, video, referer="https://kisskh.co/"

@@ -17,4 +17,4 @@ any-watch-drama
 any-watch-drama --list-sites
 ```
 
-KissKH is the primary API-backed provider. Dramacool adds a current HTML search/detail catalog and resolves its episode players through KissKH's full-playback API. NaraShika uses a GMR-based scraper with mirror domains selected automatically.
+KissKH is the primary API-backed provider. Dramacool adds a current HTML search/detail catalog and resolves its episode players through KissKH's full-playback API, with an automatic FlixHQ fallback when KissKH's only source is an unavailable third-party host. NaraShika uses a GMR-based scraper with mirror domains selected automatically.

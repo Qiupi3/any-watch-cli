@@ -160,7 +160,7 @@ Each module can be installed and used **independently**:
 > `Max quality` is the best resolution the site normally serves; the picker
 > shows it next to each site. Mirror domains rotate. If a site fails, try
 > another mirror or another provider.
-> Dramacool uses KissKH's public episode API for full playback, so its episodes inherit KissKH softsubs and HLS sources. `DramaProvider` remains as a compatibility alias for older imports.
+> Dramacool uses KissKH's public episode API for full playback, so its episodes inherit KissKH softsubs and HLS sources. When KissKH only exposes an unavailable third-party player, Dramacool falls back to a matching FlixHQ stream if available. `DramaProvider` remains as a compatibility alias for older imports.
 
 ---
 

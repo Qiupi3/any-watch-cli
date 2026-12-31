@@ -40,6 +40,7 @@ DRAMACOOL_BASE_URLS = (
 _KISSKH_ID_RE = re.compile(r"(?:/kisskh/|kisskh/)(\d+)", re.IGNORECASE)
 _EPISODE_RE = re.compile(r"-episode-(\d+)/?(?:[?#]|$)", re.IGNORECASE)
 _PLACEHOLDER_IMAGE = "grey.gif"
+_SEASON_RE = re.compile(r"\bSeason\s+(\d+)\b", re.IGNORECASE)
 
 
 def _clean_title(text: str) -> str:
@@ -64,6 +65,22 @@ def _episode_number(href: str, fallback: str = "") -> str:
     if match:
         return match.group(1)
     return fallback
+
+
+def _season_from_title(title: str) -> Optional[int]:
+    match = _SEASON_RE.search(title or "")
+    return int(match.group(1)) if match else None
+
+
+def _base_title(title: str) -> str:
+    cleaned = re.sub(
+        r"\s*[-–—:]?\s*Season\s+\d+\s*$", "", title or "", flags=re.IGNORECASE
+    )
+    return cleaned.strip() or (title or "").strip()
+
+
+def _normalize_title(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (title or "").lower())
 
 
 class DramacoolProvider(BaseProvider):
@@ -157,6 +174,7 @@ class DramacoolProvider(BaseProvider):
                     if _EPISODE_RE.search(anchor.get("href", ""))
                 ]
 
+            episode_season = season or _season_from_title(item.title) or 1
             seen: set[str] = set()
             for index, anchor in enumerate(anchors, start=1):
                 href = urljoin(str(response.url), anchor.get("href", ""))
@@ -169,7 +187,7 @@ class DramacoolProvider(BaseProvider):
                         id=href,
                         number=number,
                         title=f"Episode {number}",
-                        season=season or 1,
+                        season=episode_season,
                         media_title=item.title,
                     )
                 )
@@ -243,6 +261,7 @@ class DramacoolProvider(BaseProvider):
                     kisskh_id = match.group(1)
                     break
 
+            kisskh_error: Optional[Exception] = None
             if kisskh_id:
                 kisskh_episode = EpisodeItem(
                     id=kisskh_id,
@@ -255,24 +274,21 @@ class DramacoolProvider(BaseProvider):
                     stream = await KissKHProvider().get_stream(
                         kisskh_episode, quality=quality
                     )
-                except Exception as exc:  # noqa: BLE001 - preserve provider context
-                    raise RuntimeError(
-                        f"{self.name} could not resolve playback for "
-                        f"'{episode.media_title}' {episode.display_name}: {exc}"
-                    ) from exc
-
-                stream.title = (
-                    f"{episode.media_title} - {episode.display_name}"
-                    if episode.media_title
-                    else episode.display_name
-                )
-                stream.extra = {
-                    **(stream.extra or {}),
-                    "dramacool_episode_url": episode.id,
-                    "kisskh_episode_id": kisskh_id,
-                    "playback_via": "KissKH",
-                }
-                return stream
+                except Exception as exc:  # noqa: BLE001 - try fallback below
+                    kisskh_error = exc
+                else:
+                    stream.title = (
+                        f"{episode.media_title} - {episode.display_name}"
+                        if episode.media_title
+                        else episode.display_name
+                    )
+                    stream.extra = {
+                        **(stream.extra or {}),
+                        "dramacool_episode_url": episode.id,
+                        "kisskh_episode_id": kisskh_id,
+                        "playback_via": "KissKH",
+                    }
+                    return stream
 
             # Non-KissKH players are uncommon here; try the shared resolver so
             # direct/alternate embeds still work when available.
@@ -293,7 +309,83 @@ class DramacoolProvider(BaseProvider):
                         quality=quality,
                     )
 
+            # KissKH sometimes has only a third-party (usually StreamSB/SBPlay)
+            # record for licensed Western shows, and that host can be parked or
+            # anti-bot gated. Fall back to the suite's FlixHQ provider before
+            # surfacing an error; it carries many of those same titles.
+            fallback = await self._resolve_flixhq_fallback(episode, quality=quality)
+            if fallback is not None:
+                return fallback
+
+            if kisskh_error is not None:
+                raise RuntimeError(
+                    f"{self.name} could not resolve playback for "
+                    f"'{episode.media_title}' {episode.display_name}: "
+                    f"{kisskh_error} No matching FlixHQ fallback stream was found."
+                ) from kisskh_error
+
             raise RuntimeError(
-                f"{self.name} episode does not expose a supported KissKH player. "
+                f"{self.name} episode does not expose a supported KissKH player, "
+                "and no matching FlixHQ fallback stream was found. "
                 "Try another episode or drama site."
             )
+
+    async def _resolve_flixhq_fallback(
+        self, episode: EpisodeItem, quality: str | None = None
+    ) -> Optional[StreamInfo]:
+        """Resolve the same episode from FlixHQ when KissKH's source is dead."""
+        try:
+            from any_watch_flix.provider import FlixHQProvider
+        except ImportError:
+            return None
+
+        title = episode.media_title or ""
+        season = _season_from_title(title) or episode.season or 1
+        base_title = _base_title(title)
+        if not base_title:
+            return None
+
+        provider = FlixHQProvider()
+        try:
+            candidates = await provider.search(base_title)
+            target = _normalize_title(base_title)
+            exact = [
+                item
+                for item in candidates
+                if _normalize_title(item.title) == target
+            ]
+            match = next(
+                (item for item in exact if item.media_type == MediaType.SERIES),
+                None,
+            ) or (exact[0] if exact else None)
+            if match is None:
+                return None
+
+            episodes = await provider.get_episodes(match, season=season)
+            target_episode = next(
+                (
+                    candidate
+                    for candidate in episodes
+                    if sort_key(candidate.number) == sort_key(episode.number)
+                ),
+                None,
+            )
+            if target_episode is None:
+                return None
+
+            stream = await provider.get_stream(target_episode, quality=quality)
+        except Exception:
+            return None
+
+        stream.title = (
+            f"{episode.media_title} - {episode.display_name}"
+            if episode.media_title
+            else episode.display_name
+        )
+        stream.extra = {
+            **(stream.extra or {}),
+            "dramacool_episode_url": episode.id,
+            "fallback_provider": "FlixHQ",
+            "playback_via": "FlixHQ",
+        }
+        return stream
