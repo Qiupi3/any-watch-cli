@@ -4,16 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "any-watch-web"
-version = "1.0.0.5"
+version = "1.0.0.7"
 description = "Netflix-style web UI for the any-watch streaming engine"
 license = { text = "GPLv3" }
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-    "any-watch-core>=1.0.0.5",
-    "any-watch-flix>=1.0.0.5",
-    "any-watch-anime>=1.0.0.5",
-    "any-watch-drama>=1.0.0.5",
+    "any-watch-core>=1.0.0.7",
+    "any-watch-flix>=1.0.0.7",
+    "any-watch-anime>=1.0.0.7",
+    "any-watch-drama>=1.0.0.7",
     "httpx>=0.24.0",
 ]
 

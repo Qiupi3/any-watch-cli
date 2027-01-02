@@ -822,7 +822,7 @@
   function addSubtitleTracks(subtitles, chosenSub) {
     const video = $("video");
     const preferred = (chosenSub || "eng").toLowerCase();
-    let defaultSet = false;
+    let selectedIndex = -1;
     (subtitles || []).forEach((sub, index) => {
       const track = document.createElement("track");
       track.kind = "captions";
@@ -835,30 +835,23 @@
         lang.includes(preferred) ||
         (preferred === "ind" && (lang.includes("id") || label.includes("indo"))) ||
         (preferred === "eng" && (lang.includes("en") || label.includes("english")));
-      if (matches && !defaultSet) {
+      if (matches && selectedIndex === -1) {
         track.default = true;
-        defaultSet = true;
+        selectedIndex = index;
       }
       video.appendChild(track);
     });
-    if (!defaultSet && video.querySelector("track")) {
+    if (selectedIndex === -1 && video.querySelector("track")) {
       video.querySelector("track").default = true;
+      selectedIndex = 0;
     }
-    // Make the preferred track visible in browsers that honor textTracks.
+    // Only load the preferred track. Setting the others to "hidden" would make
+    // the browser fetch every subtitle through the stream proxy eagerly.
     window.setTimeout(() => {
       if (!video.textTracks) return;
+      const selected = selectedIndex >= 0 ? selectedIndex : 0;
       for (let i = 0; i < video.textTracks.length; i += 1) {
-        video.textTracks[i].mode = i === 0 ? "showing" : "hidden";
-      }
-      // Prefer the track flagged default.
-      for (let i = 0; i < video.textTracks.length; i += 1) {
-        const track = video.textTracks[i];
-        if (track.label && (preferred === "ind" ? /indo/i.test(track.label) : /eng/i.test(track.label))) {
-          for (let j = 0; j < video.textTracks.length; j += 1) {
-            video.textTracks[j].mode = j === i ? "showing" : "hidden";
-          }
-          break;
-        }
+        video.textTracks[i].mode = i === selected ? "showing" : "disabled";
       }
     }, 0);
   }
@@ -900,29 +893,49 @@
       return;
     }
 
-    if (canNativeHls) {
+    // Prefer hls.js even when the browser reports native HLS support.
+    // Chromium and Safari's native HLS path keeps only a short forward buffer
+    // and repeatedly aborts range requests, which causes periodic stalls on
+    // segmented streams. Use native HLS only when MSE/hls.js is unavailable.
+    const useNativeHls = () => {
       state.player.preparing = false;
       video.src = candidate.play_url;
       video.load();
       video.play().catch(() => {});
-      return;
-    }
+    };
 
     let Hls;
     try {
       Hls = await ensureHls();
     } catch (err) {
       if (loadToken !== state.player.loadToken) return;
+      if (canNativeHls) {
+        useNativeHls();
+        return;
+      }
       showPlayerError(err.message);
       return;
     }
     if (loadToken !== state.player.loadToken) return;
 
+    if (typeof Hls.isSupported !== "function" || !Hls.isSupported()) {
+      if (canNativeHls) {
+        useNativeHls();
+        return;
+      }
+      showPlayerError("HLS playback is not supported in this browser.");
+      return;
+    }
+
     state.player.preparing = false;
     let recoveries = 0;
     let triedFallback = false;
+    let triedNative = false;
     const hls = new Hls({
-      maxBufferLength: 30,
+      maxBufferLength: 60,
+      maxBufferSize: 80 * 1000 * 1000,
+      backBufferLength: 30,
+      capLevelToPlayerSize: true,
       subtitleDisplay: false,
       enableWorker: true,
     });
@@ -955,6 +968,18 @@
         triedFallback = true;
         showToast("Mirror failed — trying the next one…", true);
         loadCandidate(safeIndex + 1);
+        return;
+      }
+
+      if (canNativeHls && !triedNative) {
+        triedNative = true;
+        try {
+          hls.destroy();
+        } catch (_) {
+          /* ignore */
+        }
+        state.player.hls = null;
+        useNativeHls();
         return;
       }
 

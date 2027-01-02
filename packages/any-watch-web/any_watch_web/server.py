@@ -83,18 +83,22 @@ class ProxyPool:
     def add(self, stream: StreamInfo, sub_lang: str) -> tuple[str, StreamProxy]:
         proxy = StreamProxy(stream, preferred_lang=sub_lang)
         token = secrets.token_urlsafe(12)
+        evicted: list[StreamProxy] = []
         with self._lock:
             self._proxies[token] = proxy
             while len(self._proxies) > self._max_size:
                 _, old = self._proxies.popitem(last=False)
-                old.stop()
+                evicted.append(old)
+        for old in evicted:
+            old.stop()
         return token, proxy
 
     def close(self) -> None:
         with self._lock:
-            for proxy in self._proxies.values():
-                proxy.stop()
+            proxies = list(self._proxies.values())
             self._proxies.clear()
+        for proxy in proxies:
+            proxy.stop()
 
 
 class WebEngine:
@@ -654,8 +658,9 @@ class WebHandler(BaseHTTPRequestHandler):
         ):
             if "charset" not in content_type:
                 content_type += "; charset=utf-8"
-        cache = "public, max-age=3600" if relative.startswith(("app.", "styles.")) else "no-cache"
-        self._send_bytes(target.read_bytes(), content_type, cache=cache)
+        # Always revalidate static assets so UI fixes take effect immediately
+        # after an upgrade installed via the local tool.
+        self._send_bytes(target.read_bytes(), content_type, cache="no-cache")
 
 
 def create_server(host: str = "127.0.0.1", port: int = 8765) -> AnyWatchServer:

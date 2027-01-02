@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "any-watch-drama"
-version = "1.0.0.5"
+version = "1.0.0.7"
 description = "Stream KDrama, CDrama, and Asian drama via KissKH, Dramacool, Nontongo, and NaraShika"
 license = { text = "GPLv3" }
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-    "any-watch-core>=1.0.0.5",
+    "any-watch-core>=1.0.0.7",
     "beautifulsoup4>=4.12.0",
 ]
 
